@@ -71,9 +71,12 @@ module Htmseek
           mark unless shared
         end
 
+        # @return [Integer, nil] the number of its memory
+        def memory = node.to_h[:id]
+
         # @return [Array, nil] see Report
         def shared
-          memory, number = node.to_h[:id], @document[:id]
+          number = @document[:id]
           [ article.pmid, memory, number ] if memory && memory != number
         end
 
