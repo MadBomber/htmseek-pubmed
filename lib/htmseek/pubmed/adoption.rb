@@ -74,7 +74,7 @@ module Htmseek
       def store(adopted)
         taken = ::Document.select_map(:id).to_set
         first, others = adopted.partition { (id = it.memory) && taken.add?(id) }
-        first.each { it.store(id: it.memory) }
+        first.each { |one| one.store(id: one.memory) }
         count_on
         others.each(&:store)
         first + others
