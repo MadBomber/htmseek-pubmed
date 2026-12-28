@@ -66,6 +66,32 @@ class PubmedAdoptionTest < ActiveSupport::TestCase
     assert_equal before, everything
   end
 
+  test "a second time after the collection and the source were given other names changes nothing either" do
+    adopt
+    collection = Collection.first(slug: "old-ones")
+    collection.update(name: "Joints")
+    collection.sources.first.update(name: "Hips")
+    before = everything
+    assert_equal({ sources: 0, documents: 0, listings: 0, readings: 0 }, adopt.counts)
+    assert_equal before, everything
+  end
+
+  test "a source that reads another place now is still that of its feed" do
+    adopt
+    Collection.first(slug: "old-ones").sources.first.update(where: "https://pubmed.ncbi.nlm.nih.gov/rss/search/other/?limit=100")
+    assert_equal 0, adopt.counts[:sources]
+  end
+
+  test "a collection of that name that was made by hand is left alone, and it says what to do" do
+    mine = make_collection("Old ones")
+    error = assert_raises(Htmseek::Pubmed::Adoption::Refused) { adopt }
+    assert_equal [ "old-ones", 0 ], [ mine.slug, mine.documents_dataset.count ]
+    assert_match "made by hand, in the namespace htmseek/old-ones", error.message
+
+    eval error.message[/runner '(.*)'/, 1], binding, __FILE__, __LINE__ # rubocop:disable Security/Eval -- what the message tells one to do
+    assert_equal 5, adopt.counts[:documents]
+  end
+
   test "a new document gets a number that no memory's document has" do
     adopt
     fresh = Document.create(collection_id: Collection.first(slug: "old-ones").id, kind: "pubmed", key: "99", title: "New")
