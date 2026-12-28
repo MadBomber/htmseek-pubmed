@@ -1,0 +1,21 @@
+# frozen_string_literal: true
+
+module Htmseek
+  # Articles of PubMed, found by searches that somebody saved there
+  module Pubmed
+    # What an article has besides its title and abstract
+    FACETS = [
+      Facet.new(key: "pmid",    label: "PubMed number", type: :text, address: "https://pubmed.ncbi.nlm.nih.gov/%s/"),
+      Facet.new(key: "journal", label: "Journal", type: :text, narrow: true),
+      Facet.new(key: "doi",     label: "DOI", type: :text, address: "https://doi.org/%s"),
+      Facet.new(key: "pmcid",   label: "PubMed Central", type: :text, address: "https://pmc.ncbi.nlm.nih.gov/articles/%s/")
+    ].freeze
+
+    # The headings that PubMed's indexers give the articles
+    MESH = Vocabulary.new(name: "mesh", title: "MeSH", item: "heading", address: "https://meshb.nlm.nih.gov/record/ui?ui=%s")
+  end
+end
+
+require_relative "pubmed/feed"
+require_relative "pubmed/source"
+require_relative "pubmed/adoption"

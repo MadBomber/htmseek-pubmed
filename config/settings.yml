@@ -1,0 +1,13 @@
+# The settings of PubMed's saved searches. What a key may say:
+# lib/htmseek/plugin_api/setting.rb
+section: pubmed
+title: PubMed
+group: Sources
+keys:
+  limit:
+    type: integer
+    default: 50
+    min: 1
+    max: 200
+    per_source: true
+    help: New articles taken in one reading. An article takes the models about a minute. What is above the limit comes with the next reading.
