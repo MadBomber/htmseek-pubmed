@@ -29,7 +29,7 @@ class PubmedAdoptionTest < ActiveSupport::TestCase
   test "a document has the number of its memory, and all that was known of the article" do
     adopt
     knee = documents["11"]
-    assert_equal [ @node, [ @node ], "imported", "It bends.", "J" ], [ knee.id, knee.node_ids, knee.state, knee.versions.first.text, knee.facets["journal"] ]
+    assert_equal [ @node, [ @node ], true, "It bends.", "J" ], [ knee.id, knee.node_ids, knee.stored?, knee.versions.first.text, knee.facets["journal"] ]
     assert_equal [ { "name" => "Ann Lee", "places" => [ "Boston" ] } ], knee.people.map(&:to_h)
     assert_equal({ "document_id" => @node, "piece" => 0, "kind" => "pubmed" }, HTM.db[:nodes].where(id: @node).get(:metadata).to_h.slice("document_id", "piece", "kind"))
     assert_equal Time.utc(2026, 12, 1, 10, 0, 0.25r), knee.imported_at.utc
@@ -58,9 +58,16 @@ class PubmedAdoptionTest < ActiveSupport::TestCase
 
   test "an article whose memory is gone waits, and so does one that was being read; a failed one stays so" do
     report = adopt
-    assert_equal %w[waiting waiting failed], documents.values_at("13", "14", "15").map(&:state)
+    assert_equal %w[waiting waiting failed], documents.values_at("13", "14", "15").map { state_of(it) }
     assert_equal [ %w[13], [] ], [ report.missing, documents["13"].node_ids ]
     assert_match "PMID 13 has no memory any more", report.to_s
+  end
+
+  test "the relations of what was embedded before were looked for" do
+    HTM.db[:nodes].where(id: @node).update(embedding: "{1:1}/2000")
+    adopt
+    assert_equal 0, Pipeline.new(Collection.first(slug: "old-ones")).steps.find { it.name == "embedding" }.waiting
+    assert_equal [ @node ], Htmseek::Memory::Relations.found.where(node_id: @node).select_map(:node_id)
   end
 
   test "a feed is a source with its articles and its history" do
@@ -101,7 +108,7 @@ class PubmedAdoptionTest < ActiveSupport::TestCase
     assert_equal %w[affiliations], documents["11"].enrichments_dataset.done.select_map(:enricher)
 
     assert_equal [ 0, 1 ], read_unchanged_feed.then { [ it.changed, it.present ] }
-    assert_equal [ [ [ "Boston" ] ], 1, "imported" ], [ workplaces, documents["11"].versions.size, documents["11"].state ]
+    assert_equal [ [ [ "Boston" ] ], 1, true ], [ workplaces, documents["11"].versions.size, documents["11"].stored? ]
     before = everything
     assert_empty adopt.repaired
     assert_equal before, everything
