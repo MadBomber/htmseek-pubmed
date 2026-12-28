@@ -18,4 +18,7 @@ end
 
 require_relative "pubmed/feed"
 require_relative "pubmed/source"
+require_relative "pubmed/records"
+require_relative "pubmed/headings"
+require_relative "pubmed/affiliations"
 require_relative "pubmed/adoption"
