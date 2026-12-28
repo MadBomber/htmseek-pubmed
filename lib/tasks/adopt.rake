@@ -5,7 +5,7 @@ namespace :htmseek do
     before = Time.current
     abort "The memory's tables are older than this: run bin/rails htmseek:database first." unless HTM.db.table_exists?(:htmseek_documents)
     report = Htmseek::Pubmed::Adoption.new(Htmseek::Pubmed::OldTables.new(from)).call
-    moved  = Htmseek::Crew::Pages.move_into(Htmseek::Pubmed::Adoption::COLLECTION[:slug])
+    moved  = Htmseek::Pubmed::OldPages.move_into(Htmseek::Pubmed::Adoption::COLLECTION[:slug])
     puts <<~DONE
       From #{from} into #{HTM.db.get(Sequel.function(:current_database))}, in #{(Time.current - before).round(1)} s.
       #{report}
