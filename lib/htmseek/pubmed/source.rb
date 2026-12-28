@@ -21,7 +21,7 @@ module Htmseek
         SourceInfo.new(kind: "pubmed", title: "PubMed", description: "Saved PubMed searches, read as RSS", noun: "saved searches",
                        where_label: "RSS link from PubMed",
                        where_hint: "On PubMed: search, choose “Create RSS” under the search box, set the number of items, and copy the link.",
-                       limit_setting: "limit")
+                       limit_setting: "limit", corpus: "PubMed", text: "abstract")
       end
 
       def self.check(where) = where.to_s.match?(ADDRESS) ? [] : [ "must be a PubMed search feed, such as #{EXAMPLE}" ]
