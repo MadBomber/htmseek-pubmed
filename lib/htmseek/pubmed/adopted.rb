@@ -41,13 +41,10 @@ module Htmseek
         end
 
         # @return [Hash{Symbol => Time, nil}]
-        def times = %i[started_at imported_at created_at].to_h { [ it, self.class.time(@row[it.to_s]) ] }
+        def times = %i[imported_at created_at].to_h { [ it, self.class.time(@row[it.to_s]) ] }
 
-        # @return [Hash] of the columns that say how far it is, when its memory is there
-        def progress
-          state = @row["state"]
-          { state: %w[imported failed].include?(state) ? state : "waiting", attempts: @row["attempts"], error: @row["error"] }
-        end
+        # @return [Hash] of the columns that say why it is not in the memory
+        def progress = { attempts: @row["attempts"], error: @row["error"], failed_at: (times[:created_at] if @row["state"] == "failed") }
       end
 
       # An article on its way into the tables of the documents
@@ -95,11 +92,11 @@ module Htmseek
         def row
           pmid, metadata = article.pmid, article.metadata
           { collection_id: @collection.id, kind: "pubmed", key: pmid, title: article.title, address: metadata["url"], date: article.date,
-            **filled, **progress, **article.times }
+            **filled, **progress, created_at: article.times[:created_at] }
         end
 
-        # @return [Hash] one that has lost its memory waits for a new one
-        def progress = article.progress.then { |now| node || now[:state] == "failed" ? now : now.merge(state: "waiting") }
+        # @return [Hash] with its memory nothing went wrong; without it, it waits for a new one, unless it failed
+        def progress = node ? { attempts: 0, imported_at: article.times[:imported_at] } : article.progress
 
         # @return [Hash] "facets" and "details", as the feed brought them
         def own
