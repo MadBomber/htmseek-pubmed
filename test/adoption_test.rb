@@ -63,6 +63,13 @@ class PubmedAdoptionTest < ActiveSupport::TestCase
     assert_match "PMID 13 has no memory any more", report.to_s
   end
 
+  test "the relations of what was embedded before were looked for" do
+    HTM.db[:nodes].where(id: @node).update(embedding: "{1:1}/2000")
+    adopt
+    assert_equal 0, Pipeline.new(Collection.first(slug: "old-ones")).steps.find { it.name == "embedding" }.waiting
+    assert_equal [ @node ], Htmseek::Memory::Relations.found.where(node_id: @node).select_map(:node_id)
+  end
+
   test "a feed is a source with its articles and its history" do
     adopt
     source = Collection.first(slug: "old-ones").sources.first

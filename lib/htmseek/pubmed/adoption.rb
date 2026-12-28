@@ -104,7 +104,10 @@ module Htmseek
         old   = @articles.to_h { [ it.pmid, it ] }.slice(*known.keys)
         nodes = nodes_of(old.values)
         pairs = old.to_h { |pmid, article| [ known[pmid], Adopted.new(article, nodes[article.node_id], @collection) ] }
-        @collection.within { Repair.all(pairs) }
+        @collection.within do
+          Memory::Relations.known(HTM::Models::Node.exclude(embedding: nil).select(:id)) # they were looked for right after the embedding
+          Repair.all(pairs)
+        end
       end
 
       # @param known [Array<String>] keys
