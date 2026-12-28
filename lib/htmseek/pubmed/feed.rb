@@ -1,17 +1,17 @@
 # frozen_string_literal: true
 
 require "cgi/escape"
-require "open-uri"
 require "rexml/document"
-require "uri"
 
 module Htmseek
   module Pubmed
     # Reads a PubMed search's RSS feed. Nothing here needs HTM, a database or
     # a model, so each step can be tested on its own.
     module Feed
-      # Seconds to wait for PubMed to connect, and to send more of the feed
-      TIMEOUT = 30
+      XML = Http::Want.new(largest: 20_000_000)
+
+      # Seconds: to wait for PubMed to connect and to send more, and for the whole feed
+      TIMES = { quiet: 30, longest: 120 }.freeze
 
       # One article of the feed
       Article = Data.define(:pmid, :title, :abstract, :journal, :date, :authors, :doi, :pmcid) do
@@ -31,10 +31,10 @@ module Htmseek
       module_function
 
       # @param url [String]
-      # @return [String] the feed's XML
-      # @raise [OpenURI::HTTPError, SocketError, SystemCallError, Timeout::Error]
+      # @return [String] the feed's XML, in bytes: it says itself in which letters it is
+      # @raise [*Http::PROBLEMS]
       def fetch(url)
-        URI.parse(url).open(open_timeout: TIMEOUT, read_timeout: TIMEOUT, &:read)
+        Http::Client.new(pause: PAUSE, **TIMES).get(url, XML).body
       end
 
       # @param xml [String]

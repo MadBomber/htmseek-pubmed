@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "../../htmseek/test_helper"
+require "htmseek/http/made_up"
 
 # Reading the PubMed RSS feed, without the network
 class PubmedFeedTest < Minitest::Test
@@ -42,6 +43,20 @@ class PubmedFeedTest < Minitest::Test
 
   def test_parse_skips_repeated_articles_and_items_without_a_pmid
     assert_equal 1, Htmseek::Pubmed::Feed.parse(feed(ITEM, ITEM, "<item><title>No id</title></item>")).size
+  end
+
+  # The feed comes as bytes. An article's stamp must be the same as when it came as letters
+  def test_bytes_and_letters_give_the_same_article_and_the_same_stamp
+    xml    = feed(ITEM.sub("Ann Author", "Åsa Müller")).prepend(%(<?xml version="1.0" encoding="utf-8"?>\n))
+    source = Htmseek::Pubmed::Source
+    where  = "https://pubmed.ncbi.nlm.nih.gov/rss/search/abc/?limit=100"
+    WebMock.stub_request(:get, where).to_return(body: xml, headers: { "Content-Type" => "text/xml; charset=utf-8" })
+    letters, bytes = [ xml, Htmseek::Pubmed::Feed.fetch(where) ].map { Htmseek::Pubmed::Feed.parse(it).first }
+
+    assert_equal "Åsa Müller", bytes.authors.first
+    assert_equal source.stamp(letters), source.stamp(bytes)
+  ensure
+    WebMock.reset!
   end
 
   def test_abstract_of_an_item_without_content_is_empty

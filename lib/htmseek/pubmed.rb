@@ -1,8 +1,17 @@
 # frozen_string_literal: true
 
+require "htmseek/http"
+require "rexml/document"
+
 module Htmseek
   # Articles of PubMed, found by searches that somebody saved there
   module Pubmed
+    # Seconds between two requests: PubMed allows three in a second
+    PAUSE = 0.35
+
+    # What keeps PubMed's XML from being read
+    PROBLEMS = [ *Http::PROBLEMS, REXML::ParseException ].freeze
+
     # What an article has besides its title and abstract
     FACETS = [
       Facet.new(key: "pmid",    label: "PubMed number", type: :text, address: "https://pubmed.ncbi.nlm.nih.gov/%s/"),

@@ -1,4 +1,5 @@
 require "test_helper"
+require "htmseek/http/made_up"
 
 # A saved search as a source of a collection: from its address to the documents that wait
 class PubmedReadingTest < ActionDispatch::IntegrationTest
@@ -36,7 +37,7 @@ class PubmedReadingTest < ActionDispatch::IntegrationTest
   end
 
   test "a feed that cannot be read says so" do
-    [ { status: 500 }, { body: "<html><p>no" } ].each do |answer|
+    [ { status: 500 }, { status: 404 }, { status: 429 }, { body: "<html><p>no" }, { status: 302, headers: { "Location" => "https://example.org/" } } ].each do |answer|
       stub_request(:get, @source.where).to_return(**answer)
       reading = @source.check
       perform_enqueued_jobs(only: ReadSourceJob)

@@ -2,6 +2,7 @@
 
 require_relative "../../htmseek/test_helper"
 require_relative "../../../lib/htmseek/contracts"
+require "htmseek/http/made_up"
 
 # What the plugins that come with HTMseek promise
 class PubmedSourceTest < Minitest::Test
