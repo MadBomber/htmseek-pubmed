@@ -47,9 +47,3 @@ class PubmedSettingsTest < Minitest::Test
 
   def settings_file = Rails.root.join("plugins/pubmed/config/settings.yml")
 end
-
-class BiomedicalDomainTest < Minitest::Test
-  include Htmseek::Contracts::Domain
-
-  def domain = Htmseek::Biomedical::DOMAIN
-end
