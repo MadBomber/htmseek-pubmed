@@ -50,7 +50,7 @@ module Htmseek
         attr_reader :article, :node
 
         # @param article [Article]
-        # @param node [Hash, nil] its memory: id and metadata
+        # @param node [Hash, nil] its memory: id, metadata and, if it has any, headings: Array of the terms it is tagged with
         # @param collection [::Collection]
         def initialize(article, node, collection)
           @article    = article
@@ -64,6 +64,7 @@ module Htmseek
         def store(**id)
           @document = ::Document.dataset.returning.insert(**row, **id).first
           text      = article.text
+          store_gifts
           version   = ::Version.dataset.insert(document_id: @document[:id], number: 1, current: !node.nil?, text:, digest: ::Version.digest(text), fetched_at: article.times[:created_at])
           return unless node
 
@@ -87,22 +88,40 @@ module Htmseek
         def row
           pmid, metadata = article.pmid, article.metadata
           { collection_id: @collection.id, kind: "pubmed", key: pmid, title: article.title, address: metadata["url"], date: article.date,
-            facets: Sequel.pg_jsonb({ "pmid" => pmid, **metadata.slice(*FACETS) }), details: Sequel.pg_jsonb(details), **progress, **article.times }
+            **filled, **progress, **article.times }
         end
 
         # @return [Hash] one that has lost its memory waits for a new one
         def progress = article.progress.then { |now| node || now[:state] == "failed" ? now : now.merge(state: "waiting") }
 
-        # Where the authors work is known to the memory only: it was asked for later
+        # @return [Hash] "facets" and "details", as the feed brought them
+        def own
+          metadata = article.metadata
+          people   = metadata["authors"].to_a.map { { "name" => it, "places" => [] } }
+          { "facets" => { "pmid" => article.pmid, **metadata.slice(*FACETS) }, "details" => people.empty? ? {} : { "people" => people } }
+        end
+
+        # What PubMed was asked for later is known to the memory only
         #
-        # @return [Hash]
-        def details
-          places = @node.to_h[:metadata].to_h["affiliations"]
-          people = article.metadata["authors"].to_a.map { { "name" => it, "places" => places.to_h[it].to_a } }
-          people.empty? ? {} : { "people" => people }
+        # @return [Hash{String => Hash}] name of an enricher => what it would have given
+        def gifts
+          metadata, terms = node.to_h.values_at(:metadata, :headings)
+          people = metadata.to_h["affiliations"]&.map { |name, own| { "name" => name, "places" => own.to_a } }
+          { Affiliations => people && { "people" => people }, Headings => terms && { "terms" => terms } }.compact.transform_keys { it.about.name }
+        end
+
+        # @return [Hash{Symbol => Object}] of the columns with what is said beside the text
+        def filled
+          all = gifts.values.reduce(own) { |sum, gave| Enriching::Gift.add(sum, gave) }
+          { **all.transform_keys(&:to_sym), brought: (own if gifts.any?) }.transform_values { it && Sequel.pg_jsonb(it) }
         end
 
         private
+
+        # So that PubMed is not asked for them again
+        def store_gifts
+          gifts.each { |enricher, gave| ::Enrichment.dataset.insert(document_id: @document[:id], enricher:, state: "done", gave: Sequel.pg_jsonb(gave), done_at: article.times[:imported_at]) }
+        end
 
         # The core's own keys beside what the memory has
         def mark

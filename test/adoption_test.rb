@@ -35,6 +35,18 @@ class PubmedAdoptionTest < ActiveSupport::TestCase
     assert_equal Time.utc(2026, 12, 1, 10, 0, 0.25r), knee.imported_at.utc
   end
 
+  test "what PubMed was asked for later is what the enrichers gave, so it is not asked again" do
+    term = HTM.db[:vocabulary_terms].insert(vocabulary: "mesh", external_id: "D9999", label: "Knees", path: "mesh:knees-test", names: Sequel.pg_array([ "knees" ], :text))
+    tag  = HTM.db[:tags].insert(name: "mesh:knees-test", vocabulary_term_id: term)
+    HTM.db[:node_tags].insert(node_id: @node, tag_id: tag)
+    adopt
+    knee = documents["11"]
+    assert_equal %w[affiliations headings], knee.enrichments_dataset.done.select_order_map(:enricher)
+    assert_equal [ { "vocabulary" => "mesh", "code" => "D9999", "name" => "Knees" } ], knee.terms.map(&:to_h)
+    assert_equal [ [] ], knee.own["details"]["people"].map { it["places"] }
+    assert_empty documents["13"].enrichments
+  end
+
   test "of two articles with one memory the first keeps its number, the other gets a new one and shares it" do
     report = adopt
     other  = documents["12"]

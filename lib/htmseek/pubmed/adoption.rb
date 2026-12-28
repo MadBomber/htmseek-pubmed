@@ -115,7 +115,21 @@ module Htmseek
 
       # @return [Hash{Integer => Hash}] the memories that are still there
       def nodes_of(articles)
-        HTM.db[:nodes].where(id: articles.filter_map(&:node_id), namespace: @collection.namespace).select(:id, :metadata).as_hash(:id)
+        nodes = HTM.db[:nodes].where(id: articles.filter_map(&:node_id), namespace: @collection.namespace).select(:id, :metadata).as_hash(:id)
+        headings(nodes.keys).each { |id, terms| nodes[id][:headings] = terms }
+        nodes
+      end
+
+      # @param node_ids [Array<Integer>] of the collection
+      # @return [Hash{Integer => Array<Hash>}] the MeSH headings that they are tagged with
+      def headings(node_ids)
+        mesh = MESH.name
+        rows = @collection.within do
+          HTM::Models::NodeTag.where(node_id: node_ids).join(:tags, id: :tag_id).join(:vocabulary_terms, id: :vocabulary_term_id)
+                              .where(vocabulary: mesh).order(:node_id, :external_id)
+                              .select_map([ :node_id, Sequel[:external_id].as(:code), Sequel[:label].as(:name) ])
+        end
+        rows.each_with_object({}) { |(id, code, name), found| (found[id] ||= []) << { "vocabulary" => mesh, "code" => code, "name" => name } }
       end
 
       # The next new number is above all that were given so far

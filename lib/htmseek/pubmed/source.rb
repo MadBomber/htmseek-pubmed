@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 require "digest"
+require "openssl"
+require "socket"
 
 module Htmseek
   module Pubmed
