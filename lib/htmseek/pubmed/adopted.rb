@@ -33,6 +33,13 @@ module Htmseek
         # @return [Hash]
         def metadata = @metadata ||= @row["metadata"].then { it.is_a?(String) ? JSON.parse(it) : it.to_h }
 
+        # @return [String] the stamp of the article in its feed, while that has not changed
+        def stamp
+          journal, authors, doi, pmcid = metadata.values_at("journal", "authors", "doi", "pmcid")
+          abstract = text == title ? "" : text
+          Source.stamp(Feed::Article.new(pmid:, title:, abstract:, journal:, date: @row["published_on"]&.to_s, authors: authors.to_a, doi:, pmcid:))
+        end
+
         # @return [Hash{Symbol => Time, nil}]
         def times = %i[started_at imported_at created_at].to_h { [ it, self.class.time(@row[it.to_s]) ] }
 

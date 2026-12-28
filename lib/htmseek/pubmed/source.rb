@@ -29,8 +29,12 @@ module Htmseek
       # The same search is one, whatever follows it
       def self.place(where) = where.to_s[ADDRESS, 1] || super
 
+      # @param article [Feed::Article]
+      # @return [String]
+      def self.stamp(article) = Digest::SHA256.hexdigest(article.to_h.inspect)
+
       def list
-        entries = articles.map { |article| Entry.new(key: article.pmid, stamp: stamp(article), document: article.document) }
+        entries = articles.map { |article| Entry.new(key: article.pmid, stamp: self.class.stamp(article), document: article.document) }
         Listing.new(entries:, complete: false)
       end
 
@@ -50,8 +54,6 @@ module Htmseek
       rescue *PROBLEMS => e
         raise Unavailable, "PubMed could not be read: #{e.message.lines.first&.strip}"
       end
-
-      def stamp(article) = Digest::SHA256.hexdigest(article.to_h.inspect)
     end
   end
 end

@@ -71,6 +71,62 @@ class PubmedAdoptionTest < ActiveSupport::TestCase
     assert_equal %w[finished failed], source.readings_dataset.order(:created_at).select_map(:state)
   end
 
+  # As step 2.2 took them over: the workplaces among what the feed brought, no
+  # word of an enricher, and no stamp
+  def as_it_was_left_before
+    documents.each_value do |document|
+      Enrichment.where(document_id: document.id).delete
+      HTM.db[:htmseek_documents].where(id: document.id).update(brought: nil)
+      Listing.where(document_id: document.id).update(stamp: nil)
+    end
+  end
+
+  # The article as the feed has had it all along
+  def read_unchanged_feed(pmid = "11")
+    article = Htmseek::Pubmed::Feed::Article.new(pmid:, title: "Knee", abstract: "It bends.", journal: "J", date: "2026-11-30", authors: [ "Ann Lee" ], doi: nil, pmcid: nil)
+    entry   = Htmseek::Entry.new(key: pmid, stamp: Htmseek::Pubmed::Source.stamp(article), document: article.document)
+    Collection.first(slug: "old-ones").sources.first.add_reading({}).take(Htmseek::Listing.new(entries: [ entry ], complete: false))
+  end
+
+  def workplaces = documents["11"].people.map { it["places"] }
+
+  test "what an earlier version left is repaired, and the next reading takes no workplace away" do
+    adopt
+    as_it_was_left_before
+    report = adopt
+
+    assert_equal({ "affiliations" => 2, "stamps" => 3 }, report.repaired)
+    assert_match "Repaired: affiliations of 2 documents, stamps of 3 documents.", report.to_s
+    assert_equal [ [], [ [ "Boston" ] ] ], [ documents["11"].own["details"]["people"].flat_map { it["places"] }, workplaces ]
+    assert_equal %w[affiliations], documents["11"].enrichments_dataset.done.select_map(:enricher)
+
+    assert_equal [ 0, 1 ], read_unchanged_feed.then { [ it.changed, it.present ] }
+    assert_equal [ [ [ "Boston" ] ], 1, "imported" ], [ workplaces, documents["11"].versions.size, documents["11"].state ]
+    before = everything
+    assert_empty adopt.repaired
+    assert_equal before, everything
+  end
+
+  test "an article that was read before the repair gets its workplaces back" do
+    adopt
+    as_it_was_left_before
+    read_unchanged_feed
+    assert_equal [ [] ], workplaces
+    adopt
+    assert_equal [ [ "Boston" ] ], workplaces
+    read_unchanged_feed
+    assert_equal [ [ [ "Boston" ] ], 1 ], [ workplaces, documents["11"].versions.size ]
+  end
+
+  test "workplaces that the memory does not have any more are taken from the document" do
+    adopt
+    as_it_was_left_before
+    HTM.db[:nodes].where(id: @node).update(metadata: Sequel.lit("metadata - 'affiliations'"))
+    adopt
+    read_unchanged_feed
+    assert_equal [ [ "Boston" ] ], workplaces
+  end
+
   test "a second time changes nothing" do
     adopt
     before = everything
@@ -133,5 +189,5 @@ class PubmedAdoptionTest < ActiveSupport::TestCase
   end
 
   private
-    def everything = %i[htmseek_collections htmseek_sources htmseek_documents htmseek_versions htmseek_pieces htmseek_listings htmseek_readings nodes].to_h { [ it, HTM.db[it].order(:id).all ] }
+    def everything = %i[htmseek_collections htmseek_sources htmseek_documents htmseek_enrichments htmseek_versions htmseek_pieces htmseek_listings htmseek_readings nodes].to_h { [ it, HTM.db[it].order(:id).all ] }
 end
