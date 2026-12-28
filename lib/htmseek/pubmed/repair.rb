@@ -10,6 +10,19 @@ module Htmseek
       #
       # Everything can be done again: what is as it should be is left alone.
       class Repair
+        # @param pairs [Hash{::Document => Adopted}]
+        # @return [Hash{String => Integer}] name of an enricher or "stamps" => how many documents were otherwise
+        def self.all(pairs)
+          moved   = pairs.flat_map { |document, adopted| new(document, adopted.gifts).call }
+          stamped = pairs.count { |document, adopted| stamp(document, adopted.article.stamp) }
+          { **moved.tally, "stamps" => stamped }.select { |_, count| count.positive? }
+        end
+
+        # Without a stamp, the next reading would take the article for changed
+        #
+        # @return [Boolean] whether it had none
+        def self.stamp(document, stamp) = document.listings_dataset.where(stamp: nil).update(stamp:).positive?
+
         # @param document [::Document]
         # @param gifts [Hash] see Adopted#gifts
         def initialize(document, gifts)

@@ -91,11 +91,9 @@ module Htmseek
         by_place = by_name.values.to_h { [ Source.place(it.where), it ] }
         @old.call(:feeds).map do |row|
           source = by_place[Source.place(row["url"])] || by_name[row["name"]]
-          [ row["id"], source || adopt_source(row), source.nil? ]
+          [ row["id"], source || ::Source.create(collection_id: @collection.id, **Rows.source(row)), source.nil? ]
         end
       end
-
-      def adopt_source(row) = ::Source.create(collection_id: @collection.id, **Rows.source(row))
 
       # @return [Hash{String => ::Document}] by the key of the article, those that are here already
       def known_documents = @collection.documents_dataset.where(kind: "pubmed", key: @articles.map(&:pmid)).as_hash(:key)
@@ -103,20 +101,10 @@ module Htmseek
       # @param known [Hash{String => ::Document}]
       # @return [Hash{String => Integer}] see Report
       def repair(known)
-        old   = @articles.select { known.key?(it.pmid) }
-        nodes = nodes_of(old)
-        moved = @collection.within do
-          old.flat_map { |article| Repair.new(known[article.pmid], Adopted.new(article, nodes[article.node_id], @collection).gifts).call }
-        end
-        { **moved.tally, "stamps" => stamp(old, known) }.select { |_, count| count.positive? }
-      end
-
-      # Without a stamp, every article would be taken for changed by the next reading
-      #
-      # @return [Integer] how many documents had none
-      def stamp(articles, known)
-        bare = ::Listing.where(stamp: nil, source_id: @collection.sources_dataset.select(:id))
-        articles.count { |article| bare.where(document_id: known[article.pmid].id).update(stamp: article.stamp).positive? }
+        old   = @articles.to_h { [ it.pmid, it ] }.slice(*known.keys)
+        nodes = nodes_of(old.values)
+        pairs = old.to_h { |pmid, article| [ known[pmid], Adopted.new(article, nodes[article.node_id], @collection) ] }
+        @collection.within { Repair.all(pairs) }
       end
 
       # @param known [Array<String>] keys
