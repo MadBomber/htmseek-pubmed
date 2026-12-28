@@ -3,14 +3,12 @@ import { h } from '/js/ui.js';
 import { asView } from '/js/observatory/extension.js';
 import { ARTICLE, INK, lighten, light, fit, capital, count, plural } from '/js/observatory/parts.js';
 
-const SHOWN = 12, NONE = 'No journal given';
+const NONE = 'No journal given';
 
-/** The journals with the most articles. A subtitle, as in "Eye : the journal", is left out where there is little room. */
-export function read({ rows, count: all, once }) {
-  const named = rows.map(({ value, articles }) => ({ full: value ?? NONE, name: (value ?? NONE).split(' : ')[0], articles, count: articles.length }));
-  return { rows: named.toSorted((a, b) => b.count - a.count || a.name.localeCompare(b.name)).slice(0, SHOWN), count: all, once };
+/** The journals with the most articles, as they are served: the largest first. A subtitle, as in "Eye : the journal", is left out where there is little room. */
+export function read({ rows, ...counts }) {
+  return { rows: rows.map(({ value, articles }) => ({ full: value ?? NONE, name: (value ?? NONE).split(' : ')[0], articles, count: articles.length })), ...counts };
 }
-
 
 const chart = {
   name: 'journals', read,
@@ -38,6 +36,6 @@ const chart = {
     [h('button.link', { type: 'button', onclick: () => light(j.articles, `in ${j.name}`) }, j.full), j.articles.length]), note: `The ${journals.rows.length} journals with the most articles, of ${plural(journals.count, 'journal')}.` })
 };
 
-const view = asView(chart, '/api/observatory/facets/journal?limit=1000');
+const view = asView(chart, '/api/observatory/facets/journal?limit=12');
 export const mount = view.mount;
 export const unmount = view.unmount;
