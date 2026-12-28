@@ -4,7 +4,8 @@ require "test_helper"
 class PubmedStepsTest < ActiveSupport::TestCase
   test "MeSH headings and affiliations are steps of articles, in a biomedical collection only" do
     @collection = make_collection("Brains", domain: "biomedical")
-    article = make_document(1, now: :stored)
+    @source = make_source(kind: "pubmed", where: "https://pubmed.ncbi.nlm.nih.gov/rss/search/abc/")
+    article = make_document(1, source: @source, kind: "pubmed", now: :stored)
     Enrichment.create(document_id: article.id, enricher: "headings", state: "done", done_at: Time.current)
     steps = Pipeline.new(@collection).steps.select { it.name.match?(/headings|affiliations/) }
 
