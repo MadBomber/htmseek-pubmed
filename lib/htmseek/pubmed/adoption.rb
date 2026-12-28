@@ -12,7 +12,17 @@ module Htmseek
       COLLECTION = { slug: "down-syndrome-research", name: "Down syndrome research", domain: "biomedical", public: true,
                      namespace: "default", answers_namespace: "atlas" }.freeze
       # Another collection is where this one should be. The message says what to do.
-      class Refused < StandardError; end
+      class Refused < StandardError
+        # @param wanted [String] the namespace that the articles are in
+        # @param name [String] and slug: and namespace: of the other collection
+        def initialize(wanted, name:, slug:, namespace:)
+          super(<<~WORDS)
+            Nothing was taken over. The collection "#{name}" (/c/#{slug}) was made by hand, in the namespace #{namespace}, and the articles from before are in #{wanted}.
+            Give it another name and address, then do this again:
+            bin/rails runner 'Collection.first(slug: "#{slug}").update(name: "#{name} 2", slug: "#{::Collection.free_slug(slug)}")'
+          WORDS
+        end
+      end
 
       # What was done
       #
@@ -61,21 +71,10 @@ module Htmseek
         slug, name, namespace = @wanted.values_at(:slug, :name, :namespace)
         ::Collection.first(namespace:) || begin
           other = ::Collection.where(slug:).or(Sequel.function(:lower, :name) => name.downcase).first
-          raise Refused, refusal(other) if other
+          raise Refused.new(namespace, **other.values.slice(:name, :slug, :namespace)) if other
 
           ::Collection.create(**@wanted)
         end
-      end
-
-      # @param other [::Collection]
-      # @return [String]
-      def refusal(other)
-        own = other.slug
-        <<~WORDS
-          Nothing was taken over. The collection "#{other.name}" (/c/#{own}) was made by hand, in the namespace #{other.namespace}, and the articles from before are in #{@wanted[:namespace]}.
-          Give it another name and address, then do this again:
-          bin/rails runner 'Collection.first(slug: "#{own}").update(name: "#{other.name} 2", slug: "#{::Collection.free_slug(own)}")'
-        WORDS
       end
 
       # A source is known by its place, as its name may have been changed since; or
@@ -83,11 +82,10 @@ module Htmseek
       #
       # @return [Array<Array(Integer, ::Source, Boolean)>] the feed's number, its source, and whether that is new
       def adopt_sources
-        known   = @collection.sources_dataset.all
-        by_name = known.to_h { [ it.name, it ] }
-        by_feed = known.to_h { [ Source.place(it.where), it ] }
+        by_name  = @collection.sources_dataset.as_hash(:name)
+        by_place = by_name.values.to_h { [ Source.place(it.where), it ] }
         @old.call(:feeds).map do |row|
-          source = by_feed[Source.place(row["url"])] || by_name[row["name"]]
+          source = by_place[Source.place(row["url"])] || by_name[row["name"]]
           [ row["id"], source || adopt_source(row), source.nil? ]
         end
       end
