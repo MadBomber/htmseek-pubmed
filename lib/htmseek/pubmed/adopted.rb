@@ -36,12 +36,10 @@ module Htmseek
         # @return [Hash{Symbol => Time, nil}]
         def times = %i[started_at imported_at created_at].to_h { [ it, self.class.time(@row[it.to_s]) ] }
 
-        # @param there [Boolean] whether its memory is
-        # @return [Hash] of the columns that say how far it is
-        def progress(there)
+        # @return [Hash] of the columns that say how far it is, when its memory is there
+        def progress
           state = @row["state"]
-          state = "waiting" unless state == "failed" || (state == "imported" && there)
-          { state:, attempts: @row["attempts"], error: @row["error"] }
+          { state: %w[imported failed].include?(state) ? state : "waiting", attempts: @row["attempts"], error: @row["error"] }
         end
       end
 
@@ -65,8 +63,8 @@ module Htmseek
         # @return [void]
         def store(**id)
           @document = ::Document.dataset.returning.insert(**row, **id).first
-          version   = ::Version.dataset.insert(document_id: @document[:id], number: 1, current: !node.nil?, text: article.text, digest: ::Version.digest(article.text),
-                                               fetched_at: article.times[:created_at])
+          text      = article.text
+          version   = ::Version.dataset.insert(document_id: @document[:id], number: 1, current: !node.nil?, text:, digest: ::Version.digest(text), fetched_at: article.times[:created_at])
           return unless node
 
           ::Piece.dataset.insert(version_id: version, node_id: node[:id], position: 0)
@@ -74,17 +72,23 @@ module Htmseek
         end
 
         # @return [Array, nil] see Report
-        def shared = ([ article.pmid, node[:id], @document[:id] ] if node && node[:id] != @document[:id])
+        def shared
+          memory, number = node.to_h[:id], @document[:id]
+          [ article.pmid, memory, number ] if memory && memory != number
+        end
 
         # @return [String, nil] see Report
         def missing = (article.pmid if article.node_id && node.nil?)
 
         # @return [Hash] of the table of documents
         def row
-          metadata = article.metadata
-          { collection_id: @collection.id, kind: "pubmed", key: article.pmid, title: article.title, address: metadata["url"], date: article.date,
-            facets: Sequel.pg_jsonb({ "pmid" => article.pmid, **metadata.slice(*FACETS) }), details: Sequel.pg_jsonb(details), **article.progress(!node.nil?), **article.times }
+          pmid, metadata = article.pmid, article.metadata
+          { collection_id: @collection.id, kind: "pubmed", key: pmid, title: article.title, address: metadata["url"], date: article.date,
+            facets: Sequel.pg_jsonb({ "pmid" => pmid, **metadata.slice(*FACETS) }), details: Sequel.pg_jsonb(details), **progress, **article.times }
         end
+
+        # @return [Hash] one that has lost its memory waits for a new one
+        def progress = article.progress.then { |now| node || now[:state] == "failed" ? now : now.merge(state: "waiting") }
 
         # Where the authors work is known to the memory only: it was asked for later
         #

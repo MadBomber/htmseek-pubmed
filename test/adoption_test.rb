@@ -1,0 +1,99 @@
+require "test_helper"
+
+# What HTMseek had before there were collections, taken over into one
+class PubmedAdoptionTest < ActiveSupport::TestCase
+  COLLECTION = { slug: "old-ones", name: "Old ones", domain: "biomedical", public: true, namespace: "adoption-test", answers_namespace: "adoption-answers" }.freeze
+  AT         = "2026-12-01 10:00:00.250000".freeze
+
+  setup do
+    @node = HTM.db[:nodes].insert(namespace: "adoption-test", content: "Knee\n\nIt bends.", content_hash: "k" * 64,
+                                  metadata: Sequel.pg_jsonb({ "source" => "pubmed", "pmid" => "11", "affiliations" => { "Ann Lee" => [ "Boston" ] } }))
+    @old  = { feeds: [ { "id" => 7, "url" => "https://pubmed.ncbi.nlm.nih.gov/rss/search/tok/?limit=100", "name" => "Knees", "interval_hours" => 24, "article_limit" => 5, "paused" => 1,
+                         "next_check_at" => AT } ],
+              articles: [ article(1, "11", @node), article(2, "12", @node), article(3, "13", 999_999_999), article(4, "14", nil, state: "importing"), article(5, "15", nil, state: "failed", error: "why", attempts: 3) ],
+              feed_articles: [ 1, 2, 3 ].map { { "feed_id" => 7, "article_id" => it, "created_at" => AT } },
+              feed_runs: [ reading("finished", AT), reading("running", "2026-12-02 10:00:00") ] }
+  end
+
+  def article(id, pmid, node_id, state: "imported", **more)
+    { "id" => id, "pmid" => pmid, "node_id" => node_id, "title" => "Knee", "content" => "Knee\n\nIt bends.", "published_on" => "2026-11-30", "state" => state, "attempts" => 1, "error" => nil,
+      "metadata" => JSON.generate("url" => "https://pubmed.ncbi.nlm.nih.gov/#{pmid}/", "journal" => "J", "authors" => [ "Ann Lee" ], "pmid" => pmid),
+      "started_at" => AT, "imported_at" => AT, "created_at" => AT, **more.transform_keys(&:to_s) }
+  end
+
+  def reading(state, at) = { "feed_id" => 7, "trigger" => "schedule", "state" => state, "found" => 3, "added" => 2, "left_over" => 0, "error" => nil, "created_at" => at, "finished_at" => (at if state == "finished") }
+
+  def adopt    = Htmseek::Pubmed::Adoption.new(->(table) { @old.fetch(table) }, collection: COLLECTION).call
+  def documents = Collection.first(slug: "old-ones").documents_dataset.as_hash(:key)
+
+  test "a document has the number of its memory, and all that was known of the article" do
+    adopt
+    knee = documents["11"]
+    assert_equal [ @node, [ @node ], "imported", "It bends.", "J" ], [ knee.id, knee.node_ids, knee.state, knee.versions.first.text, knee.facets["journal"] ]
+    assert_equal [ { "name" => "Ann Lee", "places" => [ "Boston" ] } ], knee.people.map(&:to_h)
+    assert_equal({ "document_id" => @node, "piece" => 0, "kind" => "pubmed" }, HTM.db[:nodes].where(id: @node).get(:metadata).to_h.slice("document_id", "piece", "kind"))
+    assert_equal Time.utc(2026, 12, 1, 10, 0, 0.25r), knee.imported_at.utc
+  end
+
+  test "of two articles with one memory the first keeps its number, the other gets a new one and shares it" do
+    report = adopt
+    other  = documents["12"]
+    assert_operator other.id, :>, @node
+    assert_equal [ @node ], other.node_ids
+    assert_equal [ [ "12", @node, other.id ] ], report.shared
+    assert_match "PMID 12 has the same text as another article", report.to_s
+  end
+
+  test "an article whose memory is gone waits, and so does one that was being read; a failed one stays so" do
+    report = adopt
+    assert_equal %w[waiting waiting failed], documents.values_at("13", "14", "15").map(&:state)
+    assert_equal [ %w[13], [] ], [ report.missing, documents["13"].node_ids ]
+    assert_match "PMID 13 has no memory any more", report.to_s
+  end
+
+  test "a feed is a source with its articles and its history" do
+    adopt
+    source = Collection.first(slug: "old-ones").sources.first
+    assert_equal [ "Knees", 5, true, 24 ], [ source.name, source.limit, source.paused?, source.every_hours ]
+    assert_equal %w[11 12 13], source.documents_dataset.select_order_map(:key)
+    assert_equal %w[finished failed], source.readings_dataset.order(:created_at).select_map(:state)
+  end
+
+  test "a second time changes nothing" do
+    adopt
+    before = everything
+    assert_equal({ sources: 0, documents: 0, listings: 0, readings: 0 }, adopt.counts)
+    assert_equal before, everything
+  end
+
+  test "a new document gets a number that no memory's document has" do
+    adopt
+    fresh = Document.create(collection_id: Collection.first(slug: "old-ones").id, kind: "pubmed", key: "99", title: "New")
+    assert_operator fresh.id, :>, documents.values.map(&:id).max - 1
+  end
+
+  test "the old tables are read from their file, times as UTC, and one that is not there is empty" do
+    Dir.mktmpdir do |folder|
+      file = File.join(folder, "old.sqlite3")
+      Sequel.sqlite(file) do |db|
+        db.create_table(:feeds) { primary_key :id; String :name; DateTime :created_at }
+        db[:feeds].multi_insert([ { id: 2, name: "b", created_at: nil }, { id: 1, name: "a", created_at: Sequel.lit("'2026-12-01 10:00:00'") } ])
+      end
+      old = Htmseek::Pubmed::OldTables.new(file)
+      assert_equal %w[a b], old.call(:feeds).map { it["name"] }
+      assert_equal Time.utc(2026, 12, 1, 10), old.call(:feeds).first["created_at"]
+      assert_empty old.call(:articles)
+    end
+  end
+
+  test "pages from before become those of the collection, once" do
+    Dir.mktmpdir do |folder|
+      File.write(File.join(folder, "20260101-120000-abcdef.json"), "{}")
+      assert_equal [ 1, 0 ], Array.new(2) { Htmseek::Crew::Pages.move_into("old-ones", folder:) }
+      assert_path_exists File.join(folder, "old-ones", "20260101-120000-abcdef.json")
+    end
+  end
+
+  private
+    def everything = %i[htmseek_collections htmseek_sources htmseek_documents htmseek_versions htmseek_pieces htmseek_listings htmseek_readings nodes].to_h { [ it, HTM.db[it].order(:id).all ] }
+end

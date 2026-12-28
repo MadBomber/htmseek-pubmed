@@ -11,8 +11,6 @@ module Htmseek
     class Adoption
       COLLECTION = { slug: "down-syndrome-research", name: "Down syndrome research", domain: "biomedical", public: true,
                      namespace: "default", answers_namespace: "atlas" }.freeze
-      TABLES = %i[feeds articles feed_articles feed_runs].freeze
-
       # What was done
       #
       # counts  - Hash of what was made anew: sources, documents, listings, readings
@@ -27,7 +25,7 @@ module Htmseek
         end
       end
 
-      # @param old [#call] gives the rows of one of TABLES, each a Hash with String keys, by id
+      # @param old [#call] gives the rows of one of OldTables::NAMES, each a Hash with String keys, by id
       # @param collection [Hash] see COLLECTION
       def initialize(old, collection: COLLECTION)
         @old        = old
@@ -59,19 +57,24 @@ module Htmseek
         end
       end
 
-      def adopt_source(row)
-        ::Source.create(collection_id: @collection.id, kind: "pubmed", name: row["name"], where: row["url"], every_hours: row["interval_hours"],
-                        overrides: { "limit" => row["article_limit"] }, paused: Article.true?(row["paused"]), next_read_at: Article.time(row["next_check_at"]))
-      end
+      def adopt_source(row) = ::Source.create(collection_id: @collection.id, **Rows.source(row))
 
       # @return [Array<Adopted>] the documents that are new
       def documents
-        known  = @collection.documents_dataset.select_map(:key)
-        fresh  = @articles.reject { known.include?(it.pmid) }
-        nodes  = nodes_of(fresh)
-        taken  = ::Document.select_map(:id).to_set
-        first, others = fresh.map { Adopted.new(it, nodes[it.node_id], @collection) }.partition { |one| one.node && taken.add?(one.article.node_id) }
-        first.each { it.store(id: it.article.node_id) }
+        known = @collection.documents_dataset.select_map(:key)
+        fresh = @articles.reject { known.include?(it.pmid) }
+        nodes = nodes_of(fresh)
+        store(fresh.map { Adopted.new(it, nodes[it.node_id], @collection) })
+      end
+
+      # Each gets the number of its memory, unless another document has that
+      #
+      # @param adopted [Array<Adopted>]
+      # @return [Array<Adopted>] the same
+      def store(adopted)
+        taken = ::Document.select_map(:id).to_set
+        first, others = adopted.partition { |one| one.node && taken.add?(one.node[:id]) }
+        first.each { it.store(id: it.node[:id]) }
         count_on
         others.each(&:store)
         first + others
@@ -102,17 +105,10 @@ module Htmseek
       # @return [Integer] how many are new
       def adopt_readings(sources)
         mine = sources.to_h { |feed_id, source, _| [ feed_id, source ] }
-        rows = @old.call(:feed_runs).map { |row| reading(row, mine.fetch(row["feed_id"]).id) }
+        rows = @old.call(:feed_runs).map { |row| Rows.reading(row, mine.fetch(row["feed_id"]).id) }
         made = insert_new(::Reading, rows, %i[source_id created_at])
         mine.each_value { |source| source.update(last_read_at: source.readings_dataset.max(:finished_at)) } if made.positive?
         made
-      end
-
-      # One that was going on is over: nobody reads it any more
-      def reading(row, source_id)
-        over = %w[finished failed].include?(row["state"])
-        { source_id:, trigger: row["trigger"], state: over ? row["state"] : "failed", found: row["found"], added: row["added"], left_over: row["left_over"],
-          error: over ? row["error"] : "Interrupted by a restart", finished_at: Article.time(row["finished_at"]), created_at: Article.time(row["created_at"]) }
       end
 
       # @param unique [Array<Symbol>] the columns that say which row it is
@@ -128,3 +124,5 @@ module Htmseek
 end
 
 require_relative "adopted"
+require_relative "rows"
+require_relative "old_tables"

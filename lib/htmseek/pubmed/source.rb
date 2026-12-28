@@ -34,7 +34,8 @@ module Htmseek
 
       # Not asked by the core, as the listing brings every document
       def fetch(entry)
-        found = articles.find { it.pmid == entry.key } or raise Gone, "#{entry.key} is not in the feed any more"
+        key   = entry.key
+        found = articles.find { it.pmid == key } or raise Gone, "#{key} is not in the feed any more"
         found.document
       end
 
