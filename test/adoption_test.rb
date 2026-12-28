@@ -1,7 +1,10 @@
 require "test_helper"
+require "support/whole_lists"
 
 # What HTMseek had before there were collections, taken over into one
 class PubmedAdoptionTest < ActiveSupport::TestCase
+  include WholeLists
+
   COLLECTION = { slug: "old-ones", name: "Old ones", domain: "biomedical", public: true, namespace: "adoption-test", answers_namespace: "adoption-answers" }.freeze
   AT         = "2026-12-01 10:00:00.250000".freeze
 
@@ -33,6 +36,18 @@ class PubmedAdoptionTest < ActiveSupport::TestCase
     assert_equal [ { "name" => "Ann Lee", "places" => [ "Boston" ] } ], knee.people.map(&:to_h)
     assert_equal({ "document_id" => @node, "piece" => 0, "kind" => "pubmed" }, HTM.db[:nodes].where(id: @node).get(:metadata).to_h.slice("document_id", "piece", "kind"))
     assert_equal Time.utc(2026, 12, 1, 10, 0, 0.25r), knee.imported_at.utc
+  end
+
+  # The first two share a memory; see "of two articles with one memory"
+  test "what was taken over is found by its year and by its source" do
+    adopt
+    collection = Collection.first(slug: "old-ones")
+    source     = collection.sources.first
+    queries    = [ "", "q=bends", "y=2026", "f=facet.source.#{source.id}", "f=facet.journal.J" ]
+
+    assert_equal [ [ 1, [ @node ] ] ] * queries.size, queries.map { total_and_listed(collection.refresh, it) }
+    assert_equal ({ 2_026 => 1 }), Htmseek::ResultSet.new(Htmseek::Query.new, collection).counts.years.now
+    assert_equal [ 1, false ], collection.values.values_at(:revision, :untold), "a change is told once"
   end
 
   test "what PubMed was asked for later is what the enrichers gave, so it is not asked again" do

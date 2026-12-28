@@ -73,7 +73,6 @@ module Htmseek
           return unless node
 
           ::Piece.dataset.insert(version_id: version, node_id: node[:id], position: 0)
-          mark unless shared
         end
 
         # @return [Integer, nil] the number of its memory
@@ -125,12 +124,6 @@ module Htmseek
         # So that PubMed is not asked for them again
         def store_gifts
           gifts.each { |enricher, gave| ::Enrichment.dataset.insert(document_id: @document[:id], enricher:, state: "done", gave: Sequel.pg_jsonb(gave), done_at: article.times[:imported_at]) }
-        end
-
-        # The core's own keys beside what the memory has
-        def mark
-          keys = { "document_id" => @document[:id], "piece" => 0, "kind" => "pubmed" }
-          HTM.db[:nodes].where(id: node[:id]).update(metadata: Sequel.lit("metadata || ?::jsonb", JSON.generate(keys)))
         end
       end
     end
