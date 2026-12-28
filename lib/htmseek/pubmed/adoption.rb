@@ -60,7 +60,8 @@ module Htmseek
           given       = documents(known.keys)
           counts      = { sources: sources.count(&:last), documents: given.size, listings: adopt_listings(sources), readings: adopt_readings(sources) }
           repaired    = repair(known)
-          # The memories say of their documents what is known now that these are listed. That tells of the change, if there is any to write
+          # The memories say of their documents what is known now that these are listed. That tells of the change, if there is any to write.
+          # HTM's lock is held for all of it, as an adoption is all or nothing: nothing else runs during a move
           @collection.changed! if Memory::Settling.new(@collection).call.zero? && [ *counts.values, *repaired.values ].any?(&:positive?)
           Report.new(counts:, repaired:, shared: given.filter_map(&:shared), missing: given.filter_map(&:missing))
         end
