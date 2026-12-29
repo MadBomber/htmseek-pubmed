@@ -14,12 +14,12 @@ class PubmedReadingTest < ActionDispatch::IntegrationTest
   def problems(**given) = Source.new(collection_id: @collection.id, name: "again", every_hours: 24, **given).tap(&:valid?).errors.full_messages
 
   test "the same search is one source of a collection, whatever follows it" do
-    assert_equal [ "Where belongs to a source that is already here" ], problems(**place("abc/?limit=5&fc=9"))
+    assert_equal [ "RSS link from PubMed belongs to a source that is already here" ], problems(**place("abc/?limit=5&fc=9"))
     assert_empty problems(**place("def/"))
   end
 
   test "another address is explained, on the page too" do
-    assert_match(/\AWhere must be a PubMed search feed/, problems(kind: "pubmed", where: "https://evil.example/").sole)
+    assert_match(/\ARSS link from PubMed must be a PubMed search feed/, problems(kind: "pubmed", where: "https://evil.example/").sole)
     sign_in
     get new_collection_source_path(@collection, kind: "pubmed")
     assert_select "label", "RSS link from PubMed"
