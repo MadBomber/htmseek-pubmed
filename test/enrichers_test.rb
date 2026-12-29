@@ -2,6 +2,7 @@
 
 require_relative "../../htmseek/test_helper"
 require_relative "../../../lib/htmseek/contracts"
+require "htmseek/http/made_up"
 
 # PubMed's records of articles, without PubMed
 module PubmedRecords
@@ -89,7 +90,7 @@ class PubmedRecordsTest < Minitest::Test
     Pubmed::Records.fetch(%w[1 2])
 
     assert_equal 1, WebMock::RequestRegistry.instance.times_executed(
-      WebMock::RequestPattern.new(:post, Pubmed::Records::URL.to_s, body: { "db" => "pubmed", "retmode" => "xml", "id" => "1,2" }))
+      WebMock::RequestPattern.new(:post, Pubmed::Records::URL, body: { "db" => "pubmed", "retmode" => "xml", "id" => "1,2" }))
   end
 
   def test_what_cannot_be_read_is_unavailable

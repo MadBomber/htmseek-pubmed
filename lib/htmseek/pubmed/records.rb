@@ -1,25 +1,20 @@
 # frozen_string_literal: true
 
-require "net/http"
-require "openssl"
 require "rexml/document"
-require "uri"
 
 module Htmseek
   module Pubmed
     # PubMed's own records of articles, which say more than the feed does
     module Records
-      URL = URI("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi")
+      URL = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi"
 
       # Articles asked for with one request
       BATCH = 200
 
-      # Seconds to wait for PubMed to connect, and to send more of the records
-      TIMEOUT = 60
+      XML = Http::Want.new(largest: 100_000_000)
 
-      # What keeps the records from being read
-      PROBLEMS = [ Net::HTTPExceptions, Net::ProtocolError, SocketError, SystemCallError, Timeout::Error, IOError,
-                   OpenSSL::SSL::SSLError, REXML::ParseException ].freeze
+      # Seconds: to wait for PubMed to connect and to send more, and for all the records
+      TIMES = { quiet: 60, longest: 300 }.freeze
 
       module_function
 
@@ -33,13 +28,10 @@ module Htmseek
       end
 
       # @param pmids [Array<String>]
-      # @return [String] XML
-      # @raise [*PROBLEMS]
+      # @return [String] XML, in bytes
+      # @raise [*Http::PROBLEMS]
       def fetch(pmids)
-        request = Net::HTTP::Post.new(URL)
-        request.set_form_data(db: "pubmed", retmode: "xml", id: pmids.join(","))
-        options = { use_ssl: true, open_timeout: TIMEOUT, read_timeout: TIMEOUT }
-        Net::HTTP.start(URL.host, URL.port, **options) { it.request(request) }.tap(&:value).body
+        Http::Client.new(pause: PAUSE, **TIMES).post(URL, { db: "pubmed", retmode: "xml", id: pmids.join(",") }, XML).body
       end
 
       # @param xml [String]

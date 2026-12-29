@@ -1,8 +1,6 @@
 # frozen_string_literal: true
 
 require "digest"
-require "openssl"
-require "socket"
 
 module Htmseek
   module Pubmed
@@ -13,9 +11,6 @@ module Htmseek
       # form cannot make the server ask anything else
       ADDRESS = %r{\Ahttps://pubmed\.ncbi\.nlm\.nih\.gov/rss/search/([\w-]+)/?(?:\?[^\s#]*)?\z}
       EXAMPLE = "https://pubmed.ncbi.nlm.nih.gov/rss/search/…"
-
-      # What keeps the feed from being read
-      PROBLEMS = [ OpenURI::HTTPError, SocketError, SystemCallError, Timeout::Error, OpenSSL::SSL::SSLError, IOError, REXML::ParseException ].freeze
 
       def self.about
         SourceInfo.new(kind: "pubmed", title: "PubMed", description: "Saved PubMed searches, read as RSS", noun: "saved searches",

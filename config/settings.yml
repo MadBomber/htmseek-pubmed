@@ -5,9 +5,10 @@ title: PubMed
 group: Sources
 keys:
   limit:
+    title: New articles in one reading
     type: integer
     default: 50
     min: 1
     max: 200
     per_source: true
-    help: New articles taken in one reading. An article takes the models about a minute. What is above the limit comes with the next reading.
+    help: New articles taken in one reading. What is above the limit comes with the next reading.
