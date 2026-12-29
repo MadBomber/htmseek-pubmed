@@ -5,7 +5,8 @@ require "support/whole_lists"
 class PubmedAdoptionTest < ActiveSupport::TestCase
   include WholeLists
 
-  COLLECTION = { slug: "old-ones", name: "Old ones", domain: "biomedical", public: true, namespace: "adoption-test", answers_namespace: "adoption-answers" }.freeze
+  # The domain is the core's own: what is taken over does not depend on which one it is, and PubMed is tested without the biomedical plugin too
+  COLLECTION = { slug: "old-ones", name: "Old ones", domain: "general", public: true, namespace: "adoption-test", answers_namespace: "adoption-answers" }.freeze
   AT         = "2026-12-01 10:00:00.250000".freeze
 
   setup do
