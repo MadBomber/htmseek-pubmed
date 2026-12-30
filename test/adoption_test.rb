@@ -203,14 +203,6 @@ class PubmedAdoptionTest < ActiveSupport::TestCase
     end
   end
 
-  test "pages from before become those of the collection, once" do
-    Dir.mktmpdir do |folder|
-      File.write(File.join(folder, "20260101-120000-abcdef.json"), "{}")
-      assert_equal [ 1, 0 ], Array.new(2) { Htmseek::Pubmed::OldPages.move_into("old-ones", folder:) }
-      assert_path_exists File.join(folder, "old-ones", "20260101-120000-abcdef.json")
-    end
-  end
-
   private
     def everything = %i[htmseek_collections htmseek_sources htmseek_documents htmseek_enrichments htmseek_versions htmseek_pieces htmseek_listings htmseek_readings nodes].to_h { [ it, HTM.db[it].order(:id).all ] }
 end

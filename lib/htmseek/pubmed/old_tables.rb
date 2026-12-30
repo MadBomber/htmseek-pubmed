@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require "sequel"
-
 module Htmseek
   module Pubmed
     # The tables that the feeds and articles were in before there were
@@ -10,15 +8,11 @@ module Htmseek
       NAMES = %i[feeds articles feed_articles feed_runs].freeze
 
       # @param file [String]
-      def initialize(file) = @file = file
+      def initialize(file) = @file = Adopting::OldFile.new(file)
 
       # @param table [Symbol] one of NAMES
       # @return [Array<Hash>] its rows by id, with String keys; none when there is no such table
-      def call(table)
-        Sequel.sqlite(@file, readonly: true, timezone: :utc) do |db|
-          db.table_exists?(table) ? db[NAMES.find { it == table }].order(:id).map { it.transform_keys(&:to_s) } : []
-        end
-      end
+      def call(table) = NAMES.include?(table) ? @file.rows(table) : []
     end
   end
 end
