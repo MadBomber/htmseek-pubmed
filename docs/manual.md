@@ -206,7 +206,7 @@ The plugin brings one command for an administrator at the server, `bin/rails htm
 
 ## What is not built
 
-- **No API key, no e-mail address, no name of a tool** can be sent to NCBI.
+- **No API key, no e-mail address, no name of a tool** can be sent to NCBI ([issue 1](https://github.com/MadBomber/htmseek-pubmed/issues/1)).
 - **No search on PubMed.** Only the feed of a search that you saved there is read, so only its newest articles arrive. There is no way to fetch the older ones of a search.
 - **No full text.** The number in PubMed Central is a link, and the text behind it is not read.
 - **No waiting as a refusal asks.** After "asked too often" the plugin tries at its own times: the source's next reading, or an hour later for the records.
