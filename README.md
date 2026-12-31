@@ -10,6 +10,8 @@ With this plugin a collection can have a search on [PubMed](https://pubmed.ncbi.
 
 A feed holds only the newest articles of its search, up to the number set in the link. An article that is no longer in it is not taken for deleted. How to attach a search, and what to be careful with, is in HTMseek's manual, under *Sources*.
 
+What you see of it in HTMseek, what it asks of NCBI, and what a refusal means, is in [the manual of this plugin](docs/manual.md).
+
 ## What it asks of PubMed
 
 Two addresses, and no others:
@@ -106,14 +108,14 @@ CI checks HTMseek out at `develop` beside this repository and runs the same thre
 
 ## Changing it
 
-HTMseek's `Gemfile.lock` names one revision of this gem; `main` may be ahead of it. A change that needs a change of HTMseek too is proved by starting CI by hand against HTMseek's branch, and is merged here first. HTMseek's manual says how, under *Writing plugins > A plugin as a gem*.
+HTMseek's `Gemfile.lock` names one revision of this gem; `main` may be ahead of it. A change that needs a change of HTMseek too is proved by starting CI by hand against HTMseek's branch, and is merged here first. HTMseek's manual says how, under *Writing a plugin > The gem*.
 
 Raise `Htmseek::Pubmed::VERSION` when a change lets the plugin read what it refused before: only another version number makes the sources ask for that again. A new revision with the same number does not.
 
 ## Releasing
 
 Nothing is released yet. A release is `asgard release` in the owner's workspace, on `main`: every quality gate, the package in `pkg/`, the tag `v<version>`, and the push to rubygems.org. `htmseek-biomedical` is released before it, as this gem depends on it.
-HTMseek's manual has the whole procedure and what HTMseek's `Gemfile` does afterwards, under *Writing plugins > Releasing a plugin gem*.
+HTMseek's manual has the whole procedure and what HTMseek's `Gemfile` does afterwards, under *Writing a plugin > The gem*.
 
 ## Licence
 

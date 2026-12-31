@@ -26,7 +26,7 @@ Gem::Specification.new do |spec|
 
   # lib/tasks has the task that takes an older installation over, which is no .rb. test/ is in it, so that the
   # application can run this plugin's own tests at the revision that it has locked
-  spec.files         = Dir.chdir(__dir__) { Dir.glob(%w[lib/**/*.rb lib/tasks/**/*.rake config/**/*.yml test/**/*.rb README.md CHANGELOG.md LICENSE]) }
+  spec.files         = Dir.chdir(__dir__) { Dir.glob(%w[lib/**/*.rb lib/tasks/**/*.rake config/**/*.yml test/**/*.rb docs/manual.md README.md CHANGELOG.md LICENSE]) }
   spec.require_paths = [ "lib" ]
 
   # The plugin that it declares it needs (plugin.needs): the domain of the articles, and of their MeSH headings

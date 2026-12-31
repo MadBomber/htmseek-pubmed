@@ -8,3 +8,4 @@
 - `Htmseek::Pubmed::VERSION`.
 - `test/names_test.rb`: the plugin and its tests name nothing of the application that is not public.
 - Its own tests need neither Rails nor a database any more. The test of what the application says without the biomedical plugin moved to the application (`test/plugins/installed/pubmed`).
+- `docs/manual.md`: what the plugin adds to HTMseek, for those who use it. It is in the package.
