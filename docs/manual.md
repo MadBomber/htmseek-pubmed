@@ -176,6 +176,8 @@ Nothing fails for the reader: the articles are in the memory and can be found. I
 
 This is so for every kind of trouble with E-utilities: a refusal for asking too often, an error of the server, no connection, an answer of more than 100 million bytes, or an answer that is no XML.
 
+**After an update of the plugin.** After an update that brings another version of the plugin, each source of this kind asks once more, at its next reading, for what it could not take before.
+
 ## Articles that leave the feed
 
 An article that is no longer in the feed is not taken for deleted. A feed never lists all the articles of its search, so nothing can be concluded from one that is missing. The setting **When deleted** has no effect on a PubMed source.

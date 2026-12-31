@@ -30,6 +30,6 @@ Gem::Specification.new do |spec|
   spec.require_paths = [ "lib" ]
 
   # The plugin that it declares it needs (plugin.needs): the domain of the articles, and of their MeSH headings
-  spec.add_dependency "htmseek-biomedical", ">= 0.1"
+  spec.add_dependency "htmseek-biomedical", "~> 0.4.0"
   spec.add_dependency "rexml", ">= 3.2"
 end
