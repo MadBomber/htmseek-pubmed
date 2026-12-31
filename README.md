@@ -68,19 +68,22 @@ HTMSEEK_PLUGINS=plugins:../htmseek-pubmed bin/dev
 
 `plugins` stands for all that comes with HTMseek, its folder `plugins/` and the plugin gems of its bundle. A plugin in a folder is taken before the gem of the same name, so this is HTMseek as it is, with PubMed from your folder.
 
-This folder's own `Gemfile` is only for `bundle exec rake` here. It fetches `htmseek-biomedical` from its repository, since that is not released either.
+This folder's own `Gemfile` is for whoever runs `bundle install` here; the tests do not use it. It fetches `htmseek-biomedical` from its repository, since that is not released either.
 
 ### Tests
 
-The tests run inside HTMseek, with HTMseek's gems, as they use its contracts (`Htmseek::Contracts`). `HTMSEEK_APP` names the checkout. Without it, `../htmseek` is taken.
+The tests run inside HTMseek, with HTMseek's gems, as they use its contracts (`Htmseek::Contracts`). They are HTMseek's own tasks, run in its folder and given this one:
 
 ```sh
-HTMSEEK_APP=../htmseek rake test       # this plugin's own tests; no database is needed
-HTMSEEK_APP=../htmseek rake test:set   # HTMseek's tests with this folder and the biomedical plugin as its only real ones, and the above
-HTMSEEK_APP=../htmseek rake rubocop    # HTMseek's RuboCop, in its style
+cd ../htmseek
+bin/rails "htmseek:test:plugin[../htmseek-pubmed]"                      # this plugin's own tests; no database is needed
+bin/rails "htmseek:test:source[pubmed,../htmseek-pubmed]"               # HTMseek's tests with this folder and the biomedical plugin as its only real ones, and the above
+bin/rubocop --config ../htmseek-pubmed/.rubocop.yml ../htmseek-pubmed   # HTMseek's RuboCop, in its style
 ```
 
-`rake test:set` needs HTMseek's test database, and the biomedical plugin as HTMseek has it installed. Set the database up once, as HTMseek's README says, with a service name of your own so that no real data is touched:
+In the owner's workspace the same three are `asgard test_check`, `asgard set_check` and `asgard rubocop_check`, run in this folder; `HTMSEEK_APP` names the checkout of HTMseek for them, and without it `../htmseek` is taken. They are in `.loki`, which belongs to that workspace and needs its shared task files, so it does nothing elsewhere. There is no Rakefile.
+
+The second needs HTMseek's test database, and the biomedical plugin as HTMseek has it installed. Set the database up once, as HTMseek's README says, with a service name of your own so that no real data is touched:
 
 ```sh
 cd ../htmseek
@@ -99,7 +102,7 @@ bundle exec ruby -Ilib ../htmseek-pubmed/test/feed_test.rb
 
 No test asks the network: WebMock answers for PubMed. The feeds and records in the tests are made up; nothing here was recorded from PubMed or from anybody's searches.
 
-CI checks HTMseek out at `develop` beside this repository and runs the three tasks, the second without HTMseek's tests in a browser (`HTMSEEK_BROWSER_TESTS=no`): its Graph tab needs WebGL, which the runner does not have. It runs for every pull request and every push to `main`, once a week, and when it is started by hand, then against any branch of HTMseek (`htmseek_ref`).
+CI checks HTMseek out at `develop` beside this repository and runs the same three commands, the second without HTMseek's tests in a browser (`HTMSEEK_BROWSER_TESTS=no`): its Graph tab needs WebGL, which the runner does not have. It runs for every pull request and every push to `main`, once a week, and when it is started by hand, then against any branch of HTMseek (`htmseek_ref`).
 
 ## Changing it
 
