@@ -20,7 +20,8 @@ Gem::Specification.new do |spec|
   spec.metadata = {
     "source_code_uri"       => spec.homepage,
     "changelog_uri"         => "#{spec.homepage}/blob/main/CHANGELOG.md",
-    "rubygems_mfa_required" => "true"
+    "rubygems_mfa_required" => "true",
+    "allowed_push_host"     => "https://rubygems.org"
   }
 
   # lib/tasks has the task that takes an older installation over, which is no .rb. test/ is in it, so that the

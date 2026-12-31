@@ -110,6 +110,11 @@ HTMseek's `Gemfile.lock` names one revision of this gem; `main` may be ahead of 
 
 Raise `Htmseek::Pubmed::VERSION` when a change lets the plugin read what it refused before: only another version number makes the sources ask for that again. A new revision with the same number does not.
 
+## Releasing
+
+Nothing is released yet. A release is `asgard release` in the owner's workspace, on `main`: every quality gate, the package in `pkg/`, the tag `v<version>`, and the push to rubygems.org. `htmseek-biomedical` is released before it, as this gem depends on it.
+HTMseek's manual has the whole procedure and what HTMseek's `Gemfile` does afterwards, under *Writing plugins > Releasing a plugin gem*.
+
 ## Licence
 
 MIT, see [LICENSE](LICENSE).
