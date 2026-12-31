@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "../../htmseek/test_helper"
-require "htmseek/http/made_up"
+require_relative "pubmed_case"
 
 # Reading the PubMed RSS feed, without the network
 class PubmedFeedTest < Minitest::Test

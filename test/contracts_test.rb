@@ -1,10 +1,8 @@
 # frozen_string_literal: true
 
-require_relative "../../htmseek/test_helper"
-require_relative "../../../lib/htmseek/contracts"
-require "htmseek/http/made_up"
+require_relative "pubmed_case"
 
-# What the plugins that come with HTMseek promise
+# What every source promises, of a saved search
 class PubmedSourceTest < Minitest::Test
   include Htmseek::Contracts::Source
   include WebMock::API
@@ -46,5 +44,5 @@ end
 class PubmedSettingsTest < Minitest::Test
   include Htmseek::Contracts::Settings
 
-  def settings_file = Rails.root.join("plugins/pubmed/config/settings.yml")
+  def settings_file = Pathname(__dir__).join("../config/settings.yml").expand_path
 end

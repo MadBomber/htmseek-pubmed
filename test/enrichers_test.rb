@@ -1,8 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "../../htmseek/test_helper"
-require_relative "../../../lib/htmseek/contracts"
-require "htmseek/http/made_up"
+require_relative "pubmed_case"
 
 # PubMed's records of articles, without PubMed
 module PubmedRecords
