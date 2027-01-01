@@ -23,10 +23,12 @@ class PubmedStepsTest < ActiveSupport::TestCase
     assert_empty steps(make_collection("Books", domain: "general"), /headings|affiliations/)
   end
 
-  # PubMed works without the authors plugin, so it does not declare it: the enricher waits for the extension
+  # PubMed works without the authors plugin, so it does not declare it: the enricher waits for the extension. Whether
+  # the plugin is there is asked of what was loaded, and not of the extension, which is what the step depends on
   test "affiliations are a step of articles where the authors plugin is installed, and none where it is not" do
-    expected = Htmseek.registry.extension?("authors") ? [ [ "enricher:affiliations", "Affiliations", 0, 1 ] ] : []
+    expected = Htmseek::Plugins.homes.key?("authors") ? [ [ "enricher:affiliations", "Affiliations", 0, 1 ] ] : []
 
     assert_equal expected, steps(@collection, /affiliations/)
+    assert_equal [ "enricher:headings", *expected.map(&:first) ], steps(@collection, /headings|affiliations/).map(&:first), "the headings first"
   end
 end
