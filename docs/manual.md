@@ -29,7 +29,7 @@ Both come with HTMseek, so there is nothing to do unless somebody left the biome
 
 No proxy is used. Where only a proxy leads outside, PubMed cannot be read.
 
-**No account, no API key and no e-mail address.** The plugin has no place for them. See *NCBI's rules for E-utilities* below.
+**No account and no e-mail address of yours.** An API key of NCBI is taken where you have one, and is not needed. See *NCBI's rules for E-utilities* below.
 
 ## Where it shows
 
@@ -123,7 +123,7 @@ The plugin has one setting of its own. An administrator finds it under **Setting
 
 The same section holds five settings that the core gives every kind of source, each of which one source can have its own value of under **For this source only**: `when_changed` (default *keep a version*), `when_deleted` (default *keep*), `reading_minutes` (60), `reading_megabytes` (100) and `relook_limit` (500). HTMseek's manual explains them, on the page *Sources*.
 
-There is no setting for the wait between requests, for an API key or for an e-mail address.
+There is no setting for the wait between requests. An API key is no setting either: it stays in the environment, see below.
 
 ## NCBI's rules for E-utilities
 
@@ -132,14 +132,22 @@ NCBI limits how often its services may be asked, and offers an API key for more.
 | Point | What the plugin does |
 |---|---|
 | **Request rate** | One request at a time to a server, and the next one 0.35 seconds after the last answer came, at the earliest. The feed and the records are on two servers, each with a line of its own. The line is kept within one process of HTMseek: where the jobs run in several processes, each keeps its own |
-| **API key** | None is sent. There is no setting and no environment variable for one, so an installation cannot use a key of its own |
-| **E-mail address** | None is sent |
-| **Name of the tool** | None is sent as a parameter. Every request carries the core setting `user_agent` (default `web-page-reader/1.0`) as its User-Agent. Put nothing private in it |
+| **API key** | The one in the environment variable `NCBI_API_KEY`, where there is one. It goes with the requests to E-utilities only, in the form and never in the address, and is shown on no page |
+| **E-mail address** | Never yours. NCBI asks for the address of who develops a program: it is `Htmseek::Pubmed::Asker::CONTACT`, and where that is empty none is sent |
+| **Name of the tool** | `tool=htmseek-pubmed`, with each request to E-utilities. Every request, also that for the feed, carries the core setting `user_agent` (default `web-page-reader/1.0`) as its User-Agent. Put nothing private in it |
 | **Large requests** | The numbers of up to 200 articles go in one request, sent as a form (POST) |
-| **What is sent** | To the feed: the link you gave. To E-utilities: `db=pubmed`, `retmode=xml`, and the PubMed numbers. Nothing about the installation or its users |
+| **What is sent** | To the feed: the link you gave. To E-utilities: `db=pubmed`, `retmode=xml`, the PubMed numbers, and the three above. Nothing about the installation or its users but the key, which NCBI knows to be yours |
 | **A refusal** | See the next section. The plugin does not try a refused request again by itself, and does not read how long a refusal asks to wait |
 
-An installation that reads much may need a key. This version cannot send one.
+### A key of your own
+
+You can do without one. With a key NCBI counts your requests by the key and allows ten in a second. The plugin does not get faster by it: it keeps to fewer than three. A key helps where other programs at your address ask NCBI too, and use up what it allows without one.
+
+1. Sign in to [NCBI](https://www.ncbi.nlm.nih.gov/account/), open **Account settings** and press **Create an API Key** under **API Key Management**.
+2. Give it to HTMseek as `NCBI_API_KEY` in the environment of its jobs, where its other passwords and keys are.
+3. Start HTMseek again.
+
+Treat it like a password. With a key that NCBI does not know, the panel **Enrichers** says that PubMed could not be asked and that the server answered 400. No real key was at hand when this was written, so this was tried with a made-up server only.
 
 ## What a reading costs
 
@@ -206,7 +214,6 @@ The plugin brings one command for an administrator at the server, `bin/rails htm
 
 ## What is not built
 
-- **No API key, no e-mail address, no name of a tool** can be sent to NCBI ([issue 1](https://github.com/MadBomber/htmseek-pubmed/issues/1)).
 - **No search on PubMed.** Only the feed of a search that you saved there is read, so only its newest articles arrive. There is no way to fetch the older ones of a search.
 - **No full text.** The number in PubMed Central is a link, and the text behind it is not read.
 - **No waiting as a refusal asks.** After "asked too often" the plugin tries at its own times: the source's next reading, or an hour later for the records.

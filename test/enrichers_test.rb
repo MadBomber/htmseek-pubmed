@@ -84,11 +84,42 @@ end
 class PubmedRecordsTest < Minitest::Test
   include PubmedRecords
 
-  def test_the_request_has_the_pmids_and_nothing_about_the_user
-    Pubmed::Records.fetch(%w[1 2])
+  SECRET = "made-up-key-0123456789"
 
-    assert_equal 1, WebMock::RequestRegistry.instance.times_executed(
-      WebMock::RequestPattern.new(:post, Pubmed::Records::URL, body: { "db" => "pubmed", "retmode" => "xml", "id" => "1,2" }))
+  # @param key [String, nil] what NCBI_API_KEY is meanwhile
+  def with_key(key)
+    name   = Pubmed::Asker::KEY
+    before = ENV[name]
+    ENV[name] = key
+    yield
+  ensure
+    ENV[name] = before
+  end
+
+  def test_the_request_has_the_pmids_and_the_program_and_nothing_about_the_user
+    with_key(nil) { Pubmed::Records.fetch(%w[1 2]) }
+
+    asked = { "db" => "pubmed", "retmode" => "xml", "id" => "1,2", "tool" => "htmseek-pubmed", "email" => Pubmed::Asker::CONTACT }.compact
+    assert_equal 1, WebMock::RequestRegistry.instance.times_executed(WebMock::RequestPattern.new(:post, Pubmed::Records::URL, body: asked))
+  end
+
+  # An address is in the logs of every server on the way
+  def test_a_key_goes_with_the_form_and_not_in_the_address
+    with_key(SECRET) { Pubmed::Records.fetch(%w[1]) }
+
+    assert_requested(:post, Pubmed::Records::URL, times: 1) do |request|
+      URI.decode_www_form(request.body).to_h["api_key"] == SECRET && !request.uri.to_s.include?(SECRET) && !request.headers.to_s.include?(SECRET)
+    end
+  end
+
+  # NCBI's answer to a key that it does not know has the key in it, and what went wrong is shown on a page
+  def test_what_went_wrong_does_not_tell_the_key
+    [ { status: 400, body: %({"error":"API key invalid","api-key":"#{SECRET}"}) }, { status: 429, body: SECRET }, { body: "<html><p>#{SECRET}" }, { body: "<#{SECRET}" } ].each do |answer|
+      stub_request(:post, Pubmed::Records::URL.to_s).to_return(**answer)
+      error = with_key(SECRET) { assert_raises(Htmseek::Unavailable) { Pubmed::Records.of(%w[1]) } }
+
+      refute_includes error.message, SECRET, answer.inspect
+    end
   end
 
   def test_what_cannot_be_read_is_unavailable
