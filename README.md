@@ -19,7 +19,7 @@ Two addresses, and no others:
 - `https://pubmed.ncbi.nlm.nih.gov/rss/search/…`, the feed of a saved search. An address that is not of this form is refused when the source is attached, so a link typed into the form cannot make the server ask anything else.
 - `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi`, with the numbers of up to 200 articles, for their records.
 
-It waits 0.35 seconds between two requests, as PubMed allows three in a second without a key. With each request for records it sends the name of this program (`tool=htmseek-pubmed`) and the address of its developer where one is set (`email`, `Htmseek::Pubmed::Asker::CONTACT`), as NCBI asks of every program. It sends nothing about the installation or its users; a test holds the request to that.
+It waits 0.35 seconds between two requests, as PubMed allows three in a second without a key. With each request for records it sends the name of this program (`tool=htmseek-pubmed`) and the address of its developer (`email`, `Htmseek::Pubmed::Asker::CONTACT`), as NCBI asks of every program. It sends nothing about the installation or its users; a test holds the request to that.
 
 Who has an API key of NCBI gives it in the environment variable `NCBI_API_KEY`. It is not needed, and the plugin asks no faster with it. [The manual](docs/manual.md) says when it helps.
 

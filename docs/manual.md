@@ -133,7 +133,7 @@ NCBI limits how often its services may be asked, and offers an API key for more.
 |---|---|
 | **Request rate** | One request at a time to a server, and the next one 0.35 seconds after the last answer came, at the earliest. The feed and the records are on two servers, each with a line of its own. The line is kept within one process of HTMseek: where the jobs run in several processes, each keeps its own |
 | **API key** | The one in the environment variable `NCBI_API_KEY`, where there is one. It goes with the requests to E-utilities only, in the form and never in the address, and is shown on no page |
-| **E-mail address** | Never yours. NCBI asks for the address of who develops a program: it is `Htmseek::Pubmed::Asker::CONTACT`, and where that is empty none is sent |
+| **E-mail address** | Never yours. NCBI asks for the address of who develops a program: `email=`, with each request to E-utilities. It is `Htmseek::Pubmed::Asker::CONTACT` |
 | **Name of the tool** | `tool=htmseek-pubmed`, with each request to E-utilities. Every request, also that for the feed, carries the core setting `user_agent` (default `web-page-reader/1.0`) as its User-Agent. Put nothing private in it |
 | **Large requests** | The numbers of up to 200 articles go in one request, sent as a form (POST) |
 | **What is sent** | To the feed: the link you gave. To E-utilities: `db=pubmed`, `retmode=xml`, the PubMed numbers, and the three above. Nothing about the installation or its users but the key, which NCBI knows to be yours |

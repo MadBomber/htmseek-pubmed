@@ -23,6 +23,6 @@ class PubmedAskerTest < Minitest::Test
   # NCBI takes no name with a space in it, and an address that is one
   def test_what_is_registered_can_be_registered
     refute_match(/\s/, Asker::TOOL)
-    assert_match(/\A[^@\s]+@[^@\s]+\.[^@\s]+\z/, Asker::CONTACT) if Asker::CONTACT
+    assert_match(/\A[^@\s]+@[^@\s]+\.[^@\s]+\z/, Asker::CONTACT)
   end
 end

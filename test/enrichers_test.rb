@@ -99,7 +99,7 @@ class PubmedRecordsTest < Minitest::Test
   def test_the_request_has_the_pmids_and_the_program_and_nothing_about_the_user
     with_key(nil) { Pubmed::Records.fetch(%w[1 2]) }
 
-    asked = { "db" => "pubmed", "retmode" => "xml", "id" => "1,2", "tool" => "htmseek-pubmed", "email" => Pubmed::Asker::CONTACT }.compact
+    asked = { "db" => "pubmed", "retmode" => "xml", "id" => "1,2", "tool" => "htmseek-pubmed", "email" => Pubmed::Asker::CONTACT }
     assert_equal 1, WebMock::RequestRegistry.instance.times_executed(WebMock::RequestPattern.new(:post, Pubmed::Records::URL, body: asked))
   end
 

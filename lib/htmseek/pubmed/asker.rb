@@ -9,8 +9,8 @@ module Htmseek
       TOOL = "htmseek-pubmed"
 
       # The address of who develops this program, as it is registered with NCBI with the name. Not that of who runs
-      # it: nothing is sent about them. nil: none is sent
-      CONTACT = nil
+      # it: nothing is sent about them
+      CONTACT = "dvanhoozer@gmail.com"
 
       # The variable of the environment with the key of who runs it. It is no setting: those are in a table, and on a page
       KEY = "NCBI_API_KEY"
