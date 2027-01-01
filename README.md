@@ -93,7 +93,7 @@ export HTMSEEK_SERVICE_NAME=htmseekpubmed
 RAILS_ENV=test bin/rails db:test:prepare htmseek:database htmseek:fixture:load
 ```
 
-The set includes HTMseek's own tests of this plugin as it is installed (`test/plugins/installed/pubmed` there): a saved search from its address to the documents that wait, the adoption, and what HTMseek says when the biomedical plugin is missing. They name parts of HTMseek that are not public, so they cannot live here.
+The set includes the tests of HTMseek with this plugin installed, which are in `test/installed/`: a saved search from its address to the documents that wait, the adoption, and what HTMseek says when the biomedical plugin is missing. They may name parts of HTMseek that are not public, which this plugin's own tests may not. Each file there begins with a guard: in a run of this plugin's own tests it is one skipped test, which says so, and it asks for no database.
 
 One file by itself:
 

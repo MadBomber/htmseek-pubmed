@@ -11,3 +11,4 @@
 - Its own tests need neither Rails nor a database any more. The test of what the application says without the biomedical plugin moved to the application (`test/plugins/installed/pubmed`).
 - For those who have the plugin from before: with the new number, each source asks once more, at its next reading, for what it could not take before.
 - `docs/manual.md`: what the plugin adds to HTMseek, for those who use it. It is in the package.
+- `test/installed/`: the tests of HTMseek with this plugin installed, which were in HTMseek (`test/plugins/installed/pubmed`). They are skipped when the plugin is tested on its own.
