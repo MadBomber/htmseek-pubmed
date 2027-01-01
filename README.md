@@ -1,6 +1,6 @@
 # htmseek-pubmed
 
-Saved PubMed searches as a source for [HTMseek](https://github.com/MadBomber/htmseek), a Rails application that reads documents into an [HTM](https://github.com/MadBomber/htm) memory and lets you search them.
+**This gem is a plugin for [HTMseek](https://github.com/MadBomber/htmseek)**, a Rails application that reads documents into an [HTM](https://github.com/MadBomber/htm) memory and lets you search them. It adds saved PubMed searches as a source.
 
 With this plugin a collection can have a search on [PubMed](https://pubmed.ncbi.nlm.nih.gov) as a source. You search there, choose *Create RSS* under the search box, and give HTMseek the link. Then:
 
