@@ -72,8 +72,6 @@ HTMSEEK_PLUGINS=plugins:../htmseek-pubmed bin/dev
 
 `plugins` stands for all that comes with HTMseek, its folder `plugins/` and the plugin gems of its bundle. A plugin in a folder is taken before the gem of the same name, so this is HTMseek as it is, with PubMed from your folder.
 
-This folder's own `Gemfile` is for whoever runs `bundle install` here; the tests do not use it. It fetches `htmseek-biomedical` from its repository until that is on rubygems.org.
-
 ### Tests
 
 The tests run inside HTMseek, with HTMseek's gems, as they use its contracts (`Htmseek::Contracts`). They are HTMseek's own tasks, run in its folder and given this one:
@@ -110,7 +108,7 @@ CI checks HTMseek out at `develop` beside this repository and runs the same thre
 
 ## Changing it
 
-HTMseek's `Gemfile.lock` names one revision of this gem; `main` may be ahead of it. A change that needs a change of HTMseek too is proved by starting CI by hand against HTMseek's branch, and is merged here first. HTMseek's manual says how, under *Writing a plugin > The gem*.
+HTMseek's `Gemfile.lock` names one released version of this gem; `main` may be ahead of it. A change that needs a change of HTMseek too is proved by starting CI by hand against HTMseek's branch, and is merged here first. HTMseek's manual says how, under *Writing a plugin > The gem*.
 
 Raise `Htmseek::Pubmed::VERSION` when a change lets the plugin read what it refused before: only another version number makes the sources ask for that again. A new revision with the same number does not.
 
