@@ -104,7 +104,7 @@ bundle exec ruby -Ilib ../htmseek-pubmed/test/feed_test.rb
 
 No test asks the network: WebMock answers for PubMed. The feeds and records in the tests are made up; nothing here was recorded from PubMed or from anybody's searches.
 
-CI checks HTMseek out at `develop` beside this repository and runs the same three commands, the second without HTMseek's tests in a browser (`HTMSEEK_BROWSER_TESTS=no`): its Graph tab needs WebGL, which the runner does not have. It runs for every pull request and every push to `main`, once a week, and when it is started by hand, then against any branch of HTMseek (`htmseek_ref`).
+CI checks HTMseek out at `develop` beside this repository and runs the same three commands, the second without HTMseek's tests in a browser (`HTMSEEK_BROWSER_TESTS=no`): they test nothing of this plugin, and a runner without a graphics card is slow to draw the Graph tab. It runs for every pull request and every push to `main`, once a week, and when it is started by hand, then against any branch of HTMseek (`htmseek_ref`).
 
 ## Changing it
 
