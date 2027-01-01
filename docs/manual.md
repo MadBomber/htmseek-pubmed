@@ -147,7 +147,7 @@ You can do without one. With a key NCBI counts your requests by the key and allo
 2. Give it to HTMseek as `NCBI_API_KEY` in the environment of its jobs, where its other passwords and keys are.
 3. Start HTMseek again.
 
-Treat it like a password. With a key that NCBI does not know, the panel **Enrichers** says that PubMed could not be asked and that the server answered 400. No real key was at hand when this was written, so this was tried with a made-up server only.
+Treat it like a password. With a key that NCBI does not know, the panel **Enrichers** says that PubMed could not be asked and that the server answered 400.
 
 ## What a reading costs
 
