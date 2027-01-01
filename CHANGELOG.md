@@ -5,6 +5,7 @@
 - The number follows HTMseek's: a plugin has the first two numbers of the HTMseek it is made for, 0.4, which HTMseek has from the htm gem that it is built on. HTMseek does not start with a plugin of another 0.x. The third number is the plugin's own. There was no 0.1.0 to 0.3.x of this gem.
 - The PubMed plugin of HTMseek as a gem of its own. Until now it was the folder `plugins/pubmed` of the application; its history is kept here.
 - What it does is unchanged: the articles of a saved PubMed search, read from its RSS feed, with their MeSH headings and the workplaces of their authors from PubMed's records, and the task that takes an installation from before collections over.
+- New: NCBI is told which program asks (`tool=htmseek-pubmed`) and the address of its developer (`email`). An API key is taken from `NCBI_API_KEY` ([#1](https://github.com/MadBomber/htmseek-pubmed/issues/1)).
 - It depends on `htmseek-biomedical`, the plugin that it declares it needs.
 - `Htmseek::Pubmed::VERSION`.
 - `test/names_test.rb`: the plugin and its tests name nothing of the application that is not public.

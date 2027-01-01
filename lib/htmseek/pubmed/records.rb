@@ -31,7 +31,7 @@ module Htmseek
       # @return [String] XML, in bytes
       # @raise [*Http::PROBLEMS]
       def fetch(pmids)
-        Http::Client.new(pause: PAUSE, **TIMES).post(URL, { db: "pubmed", retmode: "xml", id: pmids.join(",") }, XML).body
+        Http::Client.new(pause: PAUSE, **TIMES).post(URL, { db: "pubmed", retmode: "xml", id: pmids.join(","), **Asker.parameters }, XML).body
       end
 
       # @param xml [String]

@@ -6,7 +6,7 @@ require "rexml/document"
 module Htmseek
   # Articles of PubMed, found by searches that somebody saved there
   module Pubmed
-    # Seconds between two requests: PubMed allows three in a second
+    # Seconds between two requests: PubMed allows three in a second. With a key it allows more, which is not needed here
     PAUSE = 0.35
 
     # What keeps PubMed's XML from being read
@@ -27,6 +27,7 @@ end
 
 require_relative "pubmed/feed"
 require_relative "pubmed/source"
+require_relative "pubmed/asker"
 require_relative "pubmed/records"
 require_relative "pubmed/headings"
 require_relative "pubmed/affiliations"
